@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Import Inter font */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* Base styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f8fafc;
+  color: #1e293b;
+  line-height: 1.6;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Custom utility classes */
+@layer components {
+  /* Card styles */
+  .card {
+    @apply bg-white rounded-2xl shadow-card p-6 transition-shadow duration-200;
+  }
+  
+  .card:hover {
+    @apply shadow-card-hover;
+  }
+  
+  /* Button styles */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
+  }
+  
+  .btn-primary {
+    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 active:scale-[0.98];
+  }
+  
+  .btn-secondary {
+    @apply btn bg-secondary-600 text-white hover:bg-secondary-700 focus:ring-secondary-500 active:scale-[0.98];
+  }
+  
+  .btn-outline {
+    @apply btn border-2 border-primary-600 text-primary-600 hover:bg-primary-50 focus:ring-primary-500;
+  }
+  
+  .btn-ghost {
+    @apply btn text-surface-600 hover:bg-surface-100 focus:ring-surface-400;
+  }
+  
+  .btn-danger {
+    @apply btn bg-alert-500 text-white hover:bg-alert-600 focus:ring-alert-500 active:scale-[0.98];
+  }
+  
+  /* Input styles */
+  .input {
+    @apply w-full px-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-surface-800 placeholder-surface-400 transition-all duration-200 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20;
+  }
+  
+  /* Badge styles */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+  
+  .badge-primary {
+    @apply badge bg-primary-100 text-primary-700;
+  }
+  
+  .badge-secondary {
+    @apply badge bg-secondary-100 text-secondary-700;
+  }
+  
+  .badge-accent {
+    @apply badge bg-accent-100 text-accent-700;
+  }
+  
+  .badge-success {
+    @apply badge bg-green-100 text-green-700;
+  }
+  
+  .badge-warning {
+    @apply badge bg-amber-100 text-amber-700;
+  }
+  
+  .badge-danger {
+    @apply badge bg-alert-100 text-alert-700;
+  }
+  
+  /* Section heading */
+  .section-title {
+    @apply text-xl font-semibold text-surface-800 flex items-center gap-2;
+  }
+  
+  .section-subtitle {
+    @apply text-sm text-surface-500 mt-1;
+  }
+  
+  /* Progress steps */
+  .step-indicator {
+    @apply flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold transition-all duration-300;
+  }
+  
+  .step-active {
+    @apply step-indicator bg-primary-600 text-white shadow-lg;
+  }
+  
+  .step-completed {
+    @apply step-indicator bg-primary-100 text-primary-600;
+  }
+  
+  .step-pending {
+    @apply step-indicator bg-surface-100 text-surface-400;
+  }
+  
+  /* Contact card */
+  .contact-card {
+    @apply relative flex items-center gap-3 p-4 bg-surface-50 rounded-xl border-2 border-transparent cursor-pointer transition-all duration-200 hover:border-primary-200 hover:bg-primary-50/50;
+  }
+  
+  .contact-card-selected {
+    @apply contact-card border-primary-500 bg-primary-50;
+  }
+  
+  /* Avatar */
+  .avatar {
+    @apply flex items-center justify-center rounded-full font-semibold;
+  }
+  
+  .avatar-sm {
+    @apply avatar w-8 h-8 text-sm;
+  }
+  
+  .avatar-md {
+    @apply avatar w-10 h-10 text-base;
+  }
+  
+  .avatar-lg {
+    @apply avatar w-12 h-12 text-lg;
+  }
+}
+
+/* Animations */
+@layer utilities {
+  .animate-in {
+    animation: fadeIn 0.3s ease-out, slideUp 0.3s ease-out;
+  }
+  
+  .stagger-1 { animation-delay: 0.1s; }
+  .stagger-2 { animation-delay: 0.2s; }
+  .stagger-3 { animation-delay: 0.3s; }
+  .stagger-4 { animation-delay: 0.4s; }
+}
+
+/* Floating panic button animation */
+@keyframes gentlePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(255, 107, 107, 0);
+  }
+}
+
+.panic-pulse {
+  animation: gentlePulse 2s ease-in-out infinite;
+}
+
+/* Map container styles */
+.map-container {
+  @apply rounded-xl overflow-hidden border border-surface-200;
+}
