@@ -71,7 +71,7 @@ export const GoogleMapView = ({
       map.panTo(blueDotPosition);
       lastPanRef.current = Date.now();
     }
-  }, [map, isNavigating]); // Run when navigation starts; blueDotPosition updates then handle below
+  }, [map, isNavigating, blueDotPosition]);
 
   // When navigating: follow the blue dot (pan to live position every 2s)
   useEffect(() => {

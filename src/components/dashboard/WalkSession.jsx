@@ -6,13 +6,10 @@ import {
   Users, 
   Shield, 
   Send,
-  AlertTriangle,
-  UserCheck,
   Search,
   Loader2,
   CheckCircle,
   Crosshair,
-  ArrowRight,
   Check,
   Info
 } from 'lucide-react';
@@ -22,7 +19,7 @@ import { sendWalkStartAlert, sendWalkLateAlert, sendWalkArrivedAlert } from '../
 
 const WalkSession = ({ contacts, location, user }) => {
   // Get maps loading state
-  const { isLoaded, loadError } = useMaps();
+  const { isLoaded } = useMaps();
   
   // Use provided user or fallback
   const currentUser = user || {
@@ -34,7 +31,7 @@ const WalkSession = ({ contacts, location, user }) => {
   const [selectedContacts, setSelectedContacts] = useState([]);
   const [isSharing, setIsSharing] = useState(false);
   const [routeInfo, setRouteInfo] = useState(null);
-  const [isMonitoring, setIsMonitoring] = useState(false);
+  const [, setIsMonitoring] = useState(false);
   const [monitorTimer, setMonitorTimer] = useState(null);
   const [isWalkActive, setIsWalkActive] = useState(false);
 
@@ -185,7 +182,6 @@ const WalkSession = ({ contacts, location, user }) => {
     const monitorDuration = (durationMinutes + 5) * 60 * 1000;
 
     const timer = setTimeout(async () => {
-      const stillMonitoring = true; // closure: we are the timer that was set
       const contacts = selectedContactsRef.current || [];
       const route = routeInfoRef.current;
       const currentLoc = locationRef.current;

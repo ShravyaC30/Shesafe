@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { MapPin, Navigation, Loader2, Map, AlertTriangle, Footprints, Crosshair, StopCircle, Shield } from 'lucide-react';
 import { Autocomplete } from '@react-google-maps/api';
 import { useMaps } from '../../context/MapsContext';
@@ -39,16 +39,7 @@ export const SafetyMap = ({ location, pins, onMapClick, selectedReportLocation }
   const endAutocompleteRef = useRef(null);
   const hasAutoFilledStart = useRef(false);
 
-  useEffect(() => {
-    if (!location || !isLoaded || hasAutoFilledStart.current) return;
-    hasAutoFilledStart.current = true;
-    setStartCoords({ ...location });
-    reverseGeocode(location).then(setStartAddress).catch(() => {
-      setStartAddress(`📍 ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`);
-    });
-  }, [location, isLoaded]);
-
-  const reverseGeocode = (coords) => {
+  const reverseGeocode = useCallback((coords) => {
     return new Promise((resolve, reject) => {
       if (!isLoaded || !window.google?.maps) {
         reject(new Error('Maps not loaded'));
@@ -63,7 +54,16 @@ export const SafetyMap = ({ location, pins, onMapClick, selectedReportLocation }
         }
       });
     });
-  };
+  }, [isLoaded]);
+
+  useEffect(() => {
+    if (!location || !isLoaded || hasAutoFilledStart.current) return;
+    hasAutoFilledStart.current = true;
+    setStartCoords({ ...location });
+    reverseGeocode(location).then(setStartAddress).catch(() => {
+      setStartAddress(`📍 ${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`);
+    });
+  }, [location, isLoaded, reverseGeocode]);
 
   const geocodeAddress = (address) => {
     return new Promise((resolve, reject) => {
