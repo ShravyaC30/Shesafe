@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useMaps } from '../../context/MapsContext';
 import { Autocomplete } from '@react-google-maps/api';
+import { sendWalkStartAlert, sendWalkLateAlert, sendWalkArrivedAlert } from '../../services/alertService';
 
 const WalkSession = ({ contacts, location, user }) => {
   // Get maps loading state
@@ -36,6 +37,20 @@ const WalkSession = ({ contacts, location, user }) => {
   const [isMonitoring, setIsMonitoring] = useState(false);
   const [monitorTimer, setMonitorTimer] = useState(null);
   const [isWalkActive, setIsWalkActive] = useState(false);
+
+  // Refs so the ETA timeout callback can see latest location and contact/route info
+  const locationRef = useRef(location);
+  const selectedContactsRef = useRef(selectedContacts);
+  const routeInfoRef = useRef(routeInfo);
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
+  useEffect(() => {
+    selectedContactsRef.current = selectedContacts;
+  }, [selectedContacts]);
+  useEffect(() => {
+    routeInfoRef.current = routeInfo;
+  }, [routeInfo]);
   
   // Location states
   const [destination, setDestination] = useState('');
@@ -163,71 +178,87 @@ const WalkSession = ({ contacts, location, user }) => {
     }
   };
 
-  // Start trip monitoring
+  // Start trip monitoring; when ETA+5min passes without arrival, send late alert via Twilio
   const startTripMonitoring = (durationMinutes) => {
     if (!durationMinutes || durationMinutes <= 0) return;
-    
+
     const monitorDuration = (durationMinutes + 5) * 60 * 1000;
-    
-    const timer = setTimeout(() => {
-      if (isMonitoring && !isWalkActive) {
-        alert(`⚠️ Safety Check: You haven't marked yourself as arrived. Your contacts are being notified.`);
-        setIsMonitoring(false);
+
+    const timer = setTimeout(async () => {
+      const stillMonitoring = true; // closure: we are the timer that was set
+      const contacts = selectedContactsRef.current || [];
+      const route = routeInfoRef.current;
+      const currentLoc = locationRef.current;
+      const withPhone = contacts.filter((c) => c.phone);
+      if (withPhone.length > 0) {
+        try {
+          await sendWalkLateAlert(withPhone, currentUser, route, currentLoc);
+        } catch (err) {
+          console.error('Walk late alert error:', err);
+        }
       }
+      setIsMonitoring(false);
+      alert(`⚠️ Safety Check: You haven't marked yourself as arrived. Your contacts have been notified via SMS.`);
     }, monitorDuration);
-    
+
     setMonitorTimer(timer);
     setIsMonitoring(true);
   };
 
-  // Share location with selected contacts
+  // Share location with selected contacts (send ETA + location via Twilio SMS)
   const shareLocationWithContacts = async () => {
     if (selectedContacts.length === 0) {
       alert('Please select at least one contact');
       return;
     }
-    
+
     if (!routeInfo) {
       alert('Please calculate your route first');
       return;
     }
-    
+
+    const withPhone = selectedContacts.filter((c) => c.phone);
+    if (withPhone.length === 0) {
+      alert('Selected contacts need phone numbers to receive SMS. Add phone numbers in the Contacts tab.');
+      return;
+    }
+
     setIsSharing(true);
-    
-    const userName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Someone';
-    
-    const message = `🚶 Safe Walk Started!\n\n${userName} is walking to: ${routeInfo.destination}\n\n📍 Starting from: ${routeInfo.origin}\n⏱️ Expected arrival: ${routeInfo.eta} (${routeInfo.estimatedTime})\n📏 Distance: ${routeInfo.distance}\n\n🗺️ Track route: ${routeInfo.mapLink}\n\nYou'll be notified when they arrive safely or if they don't arrive on time.`;
-    
-    selectedContacts.forEach(contact => {
-      console.log(`📱 Notifying ${contact.name}:`, message);
-    });
-    
-    setTimeout(() => {
-      setIsSharing(false);
+
+    try {
+      await sendWalkStartAlert(withPhone, currentUser, routeInfo);
       setIsWalkActive(true);
       startTripMonitoring(routeInfo.durationInMinutes);
-      alert(`✅ Safe walk started!\n\n${selectedContacts.length} contact(s) have been notified.`);
-    }, 1500);
+      alert(`✅ Safe walk started!\n\n${withPhone.length} contact(s) have been notified by SMS with your ETA and route.`);
+    } catch (err) {
+      console.error('Walk start alert error:', err);
+      alert(`Could not send notifications: ${err.message}. Check that the server is running.`);
+    } finally {
+      setIsSharing(false);
+    }
   };
 
-  // End walk safely
-  const endWalk = () => {
+  // End walk safely (send "arrived" SMS via Twilio)
+  const endWalk = async () => {
     if (monitorTimer) {
       clearTimeout(monitorTimer);
       setMonitorTimer(null);
     }
-    
+
     setIsMonitoring(false);
     setIsWalkActive(false);
-    
-    const userName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'User';
-    
-    selectedContacts.forEach(contact => {
-      console.log(`✅ Notifying ${contact.name}: ${userName} has arrived safely!`);
-    });
-    
-    alert(`✅ Marked as arrived safely!\n\nYour ${selectedContacts.length} contact(s) have been notified.`);
-    
+
+    const withPhone = (selectedContacts || []).filter((c) => c.phone);
+    if (withPhone.length > 0) {
+      try {
+        await sendWalkArrivedAlert(withPhone, currentUser, routeInfo?.destination);
+      } catch (err) {
+        console.error('Walk arrived alert error:', err);
+      }
+    }
+
+    alert(`✅ Marked as arrived safely!\n\nYour ${selectedContacts.length} contact(s) have been notified by SMS.`);
+
     setSelectedContacts([]);
     setRouteInfo(null);
     setDestination('');

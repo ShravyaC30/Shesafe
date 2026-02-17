@@ -35,7 +35,7 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   const originRef = useRef();
   const destinationRef = useRef();
   const autocompleteOriginRef = useRef();
@@ -63,7 +63,7 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
   const onPlaceChanged = (type) => {
     let autocomplete;
     let setStateFunc;
-    
+
     if (type === 'origin') {
       autocomplete = autocompleteOriginRef.current;
       setStateFunc = setOrigin;
@@ -71,22 +71,22 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
       autocomplete = autocompleteDestRef.current;
       setStateFunc = setDestination;
     }
-    
+
     if (!autocomplete) {
       console.error('Autocomplete not initialized');
       return;
     }
-    
+
     try {
       const place = autocomplete.getPlace();
-      
+
       if (!place || !place.geometry) {
         console.log("No details available for input");
         return;
       }
-      
+
       setStateFunc(place.formatted_address || place.name);
-      
+
       if (type === 'destination') {
         const location = {
           lat: place.geometry.location.lat(),
@@ -119,7 +119,7 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
 
     setLoading(true);
     const directionsService = new window.google.maps.DirectionsService();
-    
+
     directionsService.route(
       {
         origin: origin,
@@ -130,11 +130,11 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
         setLoading(false);
         if (status === 'OK') {
           setDirections(result);
-          
+
           const route = result.routes[0].legs[0];
           setDistance(route.distance.text);
           setDuration(route.duration.text);
-          
+
           // Call parent callback with route info
           if (onRouteCalculated) {
             onRouteCalculated({
@@ -144,19 +144,19 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
               estimatedTime: route.duration.text,
               currentLocation: center,
               coordinates: {
-                start: { 
-                  lat: route.start_location.lat(), 
-                  lng: route.start_location.lng() 
+                start: {
+                  lat: route.start_location.lat(),
+                  lng: route.start_location.lng()
                 },
-                end: { 
-                  lat: route.end_location.lat(), 
-                  lng: route.end_location.lng() 
+                end: {
+                  lat: route.end_location.lat(),
+                  lng: route.end_location.lng()
                 }
               },
               mapLink: `https://www.google.com/maps/dir/${encodeURIComponent(origin)}/${encodeURIComponent(destination)}`
             });
           }
-          
+
           const bounds = new window.google.maps.LatLngBounds();
           route.steps.forEach(step => {
             bounds.extend(step.start_location);
@@ -182,7 +182,7 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
     setCenter(defaultCenter);
     if (originRef.current) originRef.current.value = '';
     if (destinationRef.current) destinationRef.current.value = '';
-    
+
     if (onRouteCalculated) {
       onRouteCalculated(null);
     }
@@ -197,10 +197,10 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
       lat: event.latLng.lat(),
       lng: event.latLng.lng(),
     };
-    
+
     setMarker(clickedLocation);
     setCenter(clickedLocation);
-    
+
     // Reverse geocode to get address
     const geocoder = new window.google.maps.Geocoder();
     geocoder.geocode({ location: clickedLocation }, (results, status) => {
@@ -416,7 +416,7 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
             >
               {/* Marker for user's current location */}
               {initialLocation && initialLocation.lat && initialLocation.lng && (
-                <Marker 
+                <Marker
                   position={initialLocation}
                   icon={{
                     url: 'https://maps.google.com/mapfiles/ms/icons/blue-dot.png',
@@ -425,20 +425,20 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
                   title="Your Current Location"
                 />
               )}
-              
+
               {/* Marker for selected place */}
               {marker && (
-                <Marker 
+                <Marker
                   position={marker}
                   icon={{
                     url: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png'
                   }}
                 />
               )}
-              
+
               {/* Directions renderer */}
               {directions && (
-                <DirectionsRenderer 
+                <DirectionsRenderer
                   directions={directions}
                   options={{
                     polylineOptions: {
@@ -450,7 +450,7 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
                   }}
                 />
               )}
-              
+
               {/* InfoWindow for selected place */}
               {selectedPlace && (
                 <InfoWindow
@@ -475,7 +475,7 @@ const GoogleMapWithSearch = ({ onRouteCalculated, initialLocation }) => {
                 </InfoWindow>
               )}
             </GoogleMap>
-            
+
             {/* Map Instructions */}
             <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg p-3 shadow-sm max-w-xs">
               <p className="text-sm text-gray-700">

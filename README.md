@@ -89,13 +89,20 @@ In emergency or uncomfortable situations, many safety apps are too slow, complex
 ```bash
 npm install
 npm start
+```
 
+---
 
-##  Future Enhancements
-* SMS alerts for low-internet scenarios
-* SOS wearable integration
-* Community safety heatmaps
-* Voice-activated emergency triggers
-* Anonymous incident reporting
+## 🔮 Future Enhancements
+
+* **Convert to mobile app** – Build a native (iOS/Android) or hybrid (e.g. React Native / Expo) app for installable experience, push notifications, and better offline support.
+* **SOS button for police and emergency services** – One-tap alert that notifies local police or emergency hotlines (e.g. 911 / 112) with live location, in addition to trusted contacts.
+* **SMS alerts for low-internet scenarios** – Fallback SMS when data is poor so alerts still reach contacts.
+* **SOS wearable integration** – Support for smartwatch or wearable panic buttons that trigger alerts without opening the phone.
+* **Community safety heatmaps** – Expand heatmap with more data and filters (time of day, incident type) for safer route planning.
+* **Voice-activated emergency triggers** – Hands-free “Hey SheSafe, help” or similar to trigger alerts.
+* **Anonymous incident reporting** – Allow reporting unsafe locations or events without an account, with moderation and privacy safeguards.
+
+---
 
 SheSafe – because safety should be simple, fast, and always accessible.

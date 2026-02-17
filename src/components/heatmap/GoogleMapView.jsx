@@ -1,24 +1,86 @@
-import React, { useState, useEffect } from 'react';
-import { GoogleMap, Marker, InfoWindow } from '@react-google-maps/api';
+import React, { useState, useEffect, useRef } from 'react';
+import { GoogleMap, Marker, InfoWindow, DirectionsRenderer } from '@react-google-maps/api';
 import { useMaps } from '../../context/MapsContext';
 
-const containerStyle = {
-  width: '100%',
-  height: '500px',
-  borderRadius: '12px'
-};
-
-export const GoogleMapView = ({ location, pins, onMapClick, selectedReportLocation }) => {
+export const GoogleMapView = ({
+  location,
+  pins,
+  onMapClick,
+  selectedReportLocation,
+  directionsResult = null,
+  showDirectionsOnly = false,
+  mapHeight = 500,
+  isNavigating = false,
+}) => {
+  const containerStyle = {
+    width: '100%',
+    height: `${mapHeight}px`,
+    borderRadius: '12px',
+  };
   const { isLoaded, loadError } = useMaps();
   const [map, setMap] = useState(null);
   const [selectedPin, setSelectedPin] = useState(null);
+  const [liveLocation, setLiveLocation] = useState(null); // Local GPS when navigating – ensures blue dot updates on map
+  const lastPanRef = useRef(0);
   const center = location || { lat: 34.0522, lng: -118.2437 };
 
+  // When navigating, start a dedicated watchPosition in THIS component so the blue dot on the map updates in real time
   useEffect(() => {
-    if (map && location) {
+    if (!isNavigating || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        setLiveLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+      },
+      (err) => console.warn('Navigation GPS:', err),
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 5000 }
+    );
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+      setLiveLocation(null);
+    };
+  }, [isNavigating]);
+
+  // Use live location for the blue dot when navigating, otherwise use prop
+  const blueDotPosition = isNavigating && liveLocation ? liveLocation : location;
+
+  useEffect(() => {
+    if (map && location && !directionsResult) {
       map.panTo(location);
     }
-  }, [location, map]);
+  }, [location, map, directionsResult]);
+
+  // Fit bounds to include BOTH route AND user location so blue dot is visible (only when not navigating)
+  useEffect(() => {
+    if (!map || !directionsResult?.routes?.[0] || isNavigating) return;
+    const route = directionsResult.routes[0];
+    const bounds = new window.google.maps.LatLngBounds();
+    route.legs.forEach((leg) => {
+      bounds.extend(leg.start_location);
+      bounds.extend(leg.end_location);
+    });
+    if (location) bounds.extend(location);
+    map.fitBounds(bounds, { top: 60, right: 60, bottom: 60, left: 60 });
+  }, [map, directionsResult, isNavigating, location]);
+
+  // When user starts navigating: center map on them right away
+  useEffect(() => {
+    if (map && isNavigating && blueDotPosition) {
+      map.panTo(blueDotPosition);
+      lastPanRef.current = Date.now();
+    }
+  }, [map, isNavigating]); // Run when navigation starts; blueDotPosition updates then handle below
+
+  // When navigating: follow the blue dot (pan to live position every 2s)
+  useEffect(() => {
+    if (!map || !isNavigating || !blueDotPosition) return;
+    const now = Date.now();
+    if (now - lastPanRef.current < 2000) return;
+    lastPanRef.current = now;
+    map.panTo(blueDotPosition);
+  }, [map, isNavigating, blueDotPosition]);
 
   if (loadError) {
     return (
@@ -42,24 +104,25 @@ export const GoogleMapView = ({ location, pins, onMapClick, selectedReportLocati
 
   return (
     <div>
-      <div className="mb-3 bg-blue-50 border-2 border-blue-300 rounded-lg p-4">
-        <p className="text-blue-800 font-semibold text-center">
-          🗺️ Click anywhere on the map to select where you want to report an unsafe area
-        </p>
-      </div>
+      {!showDirectionsOnly && (
+        <div className="mb-3 bg-blue-50 border-2 border-blue-300 rounded-lg p-4">
+          <p className="text-blue-800 font-semibold text-center">
+            🗺️ Click anywhere on the map to select where you want to report an unsafe area
+          </p>
+        </div>
+      )}
 
-      <div className="shadow-xl rounded-xl overflow-hidden border-2 border-gray-200">
+      <div className="shadow-xl rounded-xl overflow-hidden border-2 border-gray-200 relative">
         <GoogleMap
           mapContainerStyle={containerStyle}
           center={center}
-          zoom={15}
+          zoom={directionsResult ? 14 : 15}
           onLoad={(map) => setMap(map)}
-          onClick={(e) => {
+          onClick={showDirectionsOnly ? undefined : (e) => {
             const clickedLocation = {
               lat: e.latLng.lat(),
               lng: e.latLng.lng()
             };
-            console.log('🗺️ Map clicked at:', clickedLocation);
             onMapClick(clickedLocation);
           }}
           options={{
@@ -69,31 +132,52 @@ export const GoogleMapView = ({ location, pins, onMapClick, selectedReportLocati
             fullscreenControl: true,
           }}
         >
-          {/* Your Current Location - Blue */}
-          {location && (
+          {/* Directions route */}
+          {directionsResult && (
+            <DirectionsRenderer
+              directions={directionsResult}
+              options={{
+                suppressMarkers: false,
+                polylineOptions: {
+                  strokeColor: '#0d9488',
+                  strokeWeight: 5,
+                  strokeOpacity: 0.9,
+                },
+              }}
+            />
+          )}
+
+          {/* Blue dot: uses live GPS when navigating so it moves on the map like Google Maps */}
+          {blueDotPosition && (
             <>
+              {/* Outer ring */}
               <Marker
-                position={location}
+                position={blueDotPosition}
                 icon={{
                   path: window.google.maps.SymbolPath.CIRCLE,
-                  scale: 20,
-                  fillColor: '#3B82F6',
-                  fillOpacity: 0.2,
-                  strokeColor: '#3B82F6',
+                  scale: isNavigating ? 32 : 20,
+                  fillColor: '#4285F4',
+                  fillOpacity: isNavigating ? 0.2 : 0.2,
+                  strokeColor: '#4285F4',
                   strokeWeight: 2,
                 }}
+                zIndex={999}
+                optimized={false}
               />
+              {/* Inner blue dot - Google Maps blue #4285F4 */}
               <Marker
-                position={location}
+                position={blueDotPosition}
                 title="You are here"
                 icon={{
                   path: window.google.maps.SymbolPath.CIRCLE,
-                  scale: 10,
-                  fillColor: '#3B82F6',
+                  scale: isNavigating ? 16 : 10,
+                  fillColor: '#4285F4',
                   fillOpacity: 1,
                   strokeColor: '#FFFFFF',
-                  strokeWeight: 3,
+                  strokeWeight: isNavigating ? 4 : 3,
                 }}
+                zIndex={1000}
+                optimized={false}
               />
             </>
           )}
@@ -129,7 +213,7 @@ export const GoogleMapView = ({ location, pins, onMapClick, selectedReportLocati
             </>
           )}
 
-          {/* Reported Unsafe Areas */}
+          {/* Reported Unsafe Areas - always show pins */}
           {pins && pins.length > 0 && pins.map((pin, index) => {
             if (!pin.lat || !pin.lng) return null;
 
@@ -187,6 +271,21 @@ export const GoogleMapView = ({ location, pins, onMapClick, selectedReportLocati
             </InfoWindow>
           )}
         </GoogleMap>
+        {/* Center on my location - like Google Maps when navigating */}
+        {directionsResult && blueDotPosition && (
+          <button
+            type="button"
+            onClick={() => map?.panTo(blueDotPosition)}
+            className="absolute bottom-4 right-4 w-11 h-11 rounded-full bg-white shadow-lg border-2 border-surface-200 flex items-center justify-center text-primary-600 hover:bg-primary-50 hover:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500 z-10"
+            title="Center on my location"
+            aria-label="Center on my location"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {/* Legend */}

@@ -1,42 +1,45 @@
 import React, { useState } from 'react';
 import { Shield, X, Phone, MessageCircle, MapPin } from 'lucide-react';
+import { sendPanicAlert } from '../../services/alertService';
 
 export const PanicModeButton = ({ contacts, location, user, onActivate }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isActivating, setIsActivating] = useState(false);
 
-  const handleActivate = () => {
+  const handleActivate = async () => {
     if (!location) {
       alert('Location not available. Please enable location services.');
       return;
     }
-    
-    if (contacts.length === 0) {
-      alert('Please add trusted contacts first in the Contacts tab.');
+
+    const withPhone = (contacts || []).filter((c) => c.phone);
+    if (withPhone.length === 0) {
+      alert('Please add trusted contacts with phone numbers in the Contacts tab.');
       return;
     }
 
     setIsActivating(true);
-    
-    const userName =
-      user?.displayName ||
-      user?.email?.split('@')[0] ||
-      'User';
-    
-    const message = `⚠️ EMERGENCY ALERT ⚠️\n\n${userName} needs help immediately!\n\n📍 Location: https://maps.google.com/?q=${location.lat},${location.lng}\n🕐 Time: ${new Date().toLocaleString()}\n\nPlease respond or call back immediately!`;
-    
-    // Simulate sending alerts
-    contacts.forEach(contact => {
-      console.log(`📞 Emergency call to ${contact.name} (${contact.phone})`);
-      console.log(`📱 Emergency SMS to ${contact.name}: ${message}`);
-    });
 
-    setTimeout(() => {
-      setIsActivating(false);
+    try {
+      const data = await sendPanicAlert(withPhone, user, location);
       setIsExpanded(false);
-      alert(`✅ Emergency alerts sent!\n\n${contacts.length} contact(s) have been notified with your location.`);
+      const results = data?.results || [];
+      const succeeded = results.filter((r) => r.success).length;
+      const failed = results.filter((r) => !r.success);
+      if (failed.length === 0) {
+        alert(`✅ Emergency alerts sent!\n\n${succeeded} contact(s) have been notified with your location via SMS.`);
+      } else if (succeeded > 0) {
+        alert(`⚠️ Partially sent.\n\n✅ ${succeeded} contact(s) notified.\n❌ Failed for ${failed.length}: ${failed.map((r) => r.name || r.phone).join(', ')}\n\nReason: ${failed[0]?.error || 'Unknown'}`);
+      } else {
+        alert(`❌ Could not send SMS to any contact.\n\n${failed[0]?.error || 'Check server and Twilio config.'}\n\n• Use a valid Twilio "From" number in server/.env\n• Add real phone numbers in Contacts (e.g. +1xxxxxxxxxx)\n• On Twilio trial: verify the contact number in Twilio Console`);
+      }
       if (onActivate) onActivate();
-    }, 1500);
+    } catch (err) {
+      console.error('Panic alert error:', err);
+      alert(`Could not send alerts: ${err.message}. Check that the server is running and Twilio is configured.`);
+    } finally {
+      setIsActivating(false);
+    }
   };
 
   return (
